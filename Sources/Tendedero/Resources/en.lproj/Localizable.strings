@@ -46,6 +46,8 @@
 "Images you copy hang on the line too" = "Images you copy hang on the line too";
 "Hang copied text" = "Hang copied text";
 "Text you copy hangs on the line as a note" = "Text you copy hangs on the line as a note";
+"Hang copied files" = "Hang copied files";
+"Files you copy in Finder hang on the line, and stay where they are" = "Files you copy in Finder hang on the line, and stay where they are";
 "Tendedero, hanging what you copy" = "Tendedero, hanging what you copy";
 
 /* GrabArea */

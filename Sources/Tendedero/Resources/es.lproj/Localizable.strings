@@ -44,6 +44,8 @@
 "Images you copy hang on the line too" = "Las imágenes que copias también se cuelgan";
 "Hang copied text" = "Colgar texto copiado";
 "Text you copy hangs on the line as a note" = "El texto que copias se cuelga en la cuerda como una nota";
+"Hang copied files" = "Colgar archivos copiados";
+"Files you copy in Finder hang on the line, and stay where they are" = "Los archivos que copias en el Finder se cuelgan en la cuerda y se quedan donde están";
 "Tendedero, hanging what you copy" = "Tendedero, colgando lo que copias";
 
 /* GrabArea */

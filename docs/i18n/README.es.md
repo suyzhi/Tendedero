@@ -96,6 +96,16 @@ se cuelga como texto, no como imagen.
 
 <br>
 
+## Y los archivos copiados.
+
+Activa Colgar archivos copiados y lo que copies en el Finder se cuelga donde
+está, hasta veinte a la vez. Las imágenes se ven tal cual, un PDF muestra su
+primera página y el resto, su icono, nombre y tipo. Haz clic para volver a
+copiar el archivo. La cuerda nunca mueve ni tira tus archivos: la cruz solo
+los descuelga, y al arrastrar uno a una carpeta se deja allí una copia.
+
+<br>
+
 ## Privacidad de serie.
 
 Sin cuentas, sin conexión a internet, sin analíticas.
@@ -158,7 +168,7 @@ vuelve a pedir acceso al Escritorio cada vez que recompilas.
 | `PeggedView.swift` | Cada foto: marco de cristal, pinza, balanceo y brisa |
 | `GrabArea.swift` | Clic, pulsación larga, y arrastrar y soltar |
 | `ScreenshotWatcher.swift` | Se da cuenta de las capturas nuevas |
-| `ClipboardWatcher.swift` | Se da cuenta de las imágenes y el texto copiados |
+| `ClipboardWatcher.swift` | Se da cuenta de las imágenes, el texto y los archivos copiados |
 | `Inbox.swift` | Toma el control de los ajustes de captura y luego los devuelve |
 | `Markup.swift` | Abre el editor de Marcación del sistema y guarda el resultado |
 | `Trim.swift` | Recorta una grabación de pantalla y guarda el resultado |

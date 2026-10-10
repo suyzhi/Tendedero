@@ -44,6 +44,8 @@
 "Images you copy hang on the line too" = "复制的图片也会挂上绳";
 "Hang copied text" = "挂上复制的文本";
 "Text you copy hangs on the line as a note" = "复制的文本会作为便签挂在绳子上";
+"Hang copied files" = "挂上复制的文件";
+"Files you copy in Finder hang on the line, and stay where they are" = "在访达中复制的文件会挂上绳，文件本身留在原处";
 "Tendedero, hanging what you copy" = "Tendedero，正在挂上复制的内容";
 
 /* GrabArea */

@@ -73,7 +73,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if Inbox.isEnabled { Inbox.apply() }
         restoreSettingsOnTermination()
         startWatcher()
-        clipboardWatcher = ClipboardWatcher { [weak self] url in self?.hangCapture(url) }
+        clipboardWatcher = ClipboardWatcher(
+            onCopy: { [weak self] url in self?.hangCapture(url) },
+            onFiles: { [weak self] urls in self?.hangCopiedFiles(urls) })
         if ClipboardWatcher.isWatching { clipboardWatcher.start() }
 
         registerShortcut()
@@ -229,11 +231,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if alert.runModal() == .alertFirstButtonReturn { setInbox(true) }
     }
 
-    /// Watching the clipboard is opt in, from the menu bar only, for images
-    /// and for text separately.
-    private func setClipboard(images: Bool? = nil, text: Bool? = nil) {
+    /// Watching the clipboard is opt in, from the menu bar only, for images,
+    /// text and files separately.
+    private func setClipboard(images: Bool? = nil, text: Bool? = nil, files: Bool? = nil) {
         if let images { ClipboardWatcher.isEnabled = images }
         if let text { ClipboardWatcher.isTextEnabled = text }
+        if let files { ClipboardWatcher.isFilesEnabled = files }
         if ClipboardWatcher.isWatching { clipboardWatcher.start() } else { clipboardWatcher.stop() }
         updateStatusIcon()
     }
@@ -298,6 +301,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
             self?.fly(id, from: from)
         }
+    }
+
+    /// Files copied in Finder hang in the order they were copied, with one sound.
+    private func hangCopiedFiles(_ urls: [URL]) {
+        comeDown(on: nil)
+        var hung = false
+        for url in urls {
+            if line.hang(url, quietly: hung, copiedFile: true) != nil { hung = true }
+        }
+        if !hung { itemsChanged() }
     }
 
     private func fly(_ id: UUID, from: CGRect) {
@@ -619,7 +632,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
     }
 
-    /// The shirt fills in while copied images or text are hung, so it shows
+    /// The shirt fills in while anything copied is hung, so it shows
     /// at a glance that the clipboard is being watched.
     private func updateStatusIcon() {
         let on = ClipboardWatcher.isWatching
@@ -668,6 +681,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         clipboardText.state = ClipboardWatcher.isTextEnabled ? .on : .off
         clipboardText.toolTip = L("Text you copy hangs on the line as a note")
         menu.addItem(clipboardText)
+
+        let clipboardFiles = ClosureMenuItem(L("Hang copied files")) { [weak self] in
+            self?.setClipboard(files: !ClipboardWatcher.isFilesEnabled)
+        }
+        clipboardFiles.state = ClipboardWatcher.isFilesEnabled ? .on : .off
+        clipboardFiles.toolTip = L("Files you copy in Finder hang on the line, and stay where they are")
+        menu.addItem(clipboardFiles)
 
         let bringDown = NSMenuItem(title: L("Bring the line down"), action: nil, keyEquivalent: "")
         let options = NSMenu()

@@ -46,6 +46,8 @@
 "Images you copy hang on the line too" = "Kopyaladığınız şəkillər də ipdən asılır";
 "Hang copied text" = "Kopyalanmış mətni as";
 "Text you copy hangs on the line as a note" = "Kopyaladığınız mətn ipdən qeyd kimi asılır";
+"Hang copied files" = "Kopyalanmış faylları as";
+"Files you copy in Finder hang on the line, and stay where they are" = "Finder-də kopyaladığınız fayllar ipdən asılır və olduqları yerdə qalır";
 "Tendedero, hanging what you copy" = "Tendedero, kopyaladıqlarınızı asır";
 
 /* GrabArea */

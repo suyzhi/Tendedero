@@ -93,6 +93,16 @@ alone. With both on, text from a spreadsheet hangs as text, not as a picture.
 
 <br>
 
+## Copied files too.
+
+Turn on Hang copied files and whatever you copy in Finder hangs where it is,
+up to twenty at a time. Pictures show themselves, a PDF shows its first page,
+and anything else shows its icon, name and kind. Click one to copy the file
+again. Your files are never moved or thrown away by the line: the cross only
+takes them down, and dragging one into a folder leaves a copy there.
+
+<br>
+
 ## Private by design.
 
 No account. No network. No analytics.
@@ -152,7 +162,7 @@ so macOS asks again for access to the Desktop after each rebuild.
 | `PeggedView.swift` | One photo: glass frame, clip, swing and breeze |
 | `GrabArea.swift` | Click, long press, drag and drop |
 | `ScreenshotWatcher.swift` | Notices new screenshots |
-| `ClipboardWatcher.swift` | Notices images and text copied to the clipboard |
+| `ClipboardWatcher.swift` | Notices images, text and files copied to the clipboard |
 | `Inbox.swift` | Takes over screenshot settings and puts them back |
 | `Markup.swift` | Opens the system Markup editor and saves the result |
 | `Trim.swift` | Trims a screen recording and saves the result |

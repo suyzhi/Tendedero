@@ -2,6 +2,7 @@ import AppKit
 import AVFoundation
 import Combine
 import os
+import UniformTypeIdentifiers
 
 let log = Logger(subsystem: "app.tendedero.Tendedero", category: "line")
 
@@ -21,6 +22,11 @@ struct Pegged: Identifiable, Equatable {
     var isRecording: Bool { Tendedero.isRecording(url) }
     /// Copied text, hung as a note.
     var isText: Bool { Tendedero.isText(url) }
+    /// A picture, which Markup can edit and which copies as an image.
+    var isImage: Bool { Tendedero.isImage(url) }
+    /// A file copied in Finder, hung where it is. It only ever leaves the
+    /// line: the cross hides it, and a drag into a folder leaves a copy there.
+    var copiedFile = false
 
     static func == (a: Pegged, b: Pegged) -> Bool {
         a.id == b.id && a.falling == b.falling && a.flying == b.flying && a.thumb === b.thumb
@@ -71,6 +77,8 @@ final class Line: ObservableObject {
     var liveCount: Int { items.filter { !$0.falling }.count }
 
     private let storeKey = "pegged"
+    /// Which of those are files copied in Finder.
+    private let copiedFilesKey = "peggedCopiedFiles"
 
     init() {
         restore()
@@ -80,11 +88,12 @@ final class Line: ObservableObject {
     // MARK: Hanging and dropping
 
     @discardableResult
-    func hang(_ url: URL, quietly: Bool = false, flying: Bool = false) -> UUID? {
-        guard !items.contains(where: { $0.url == url && !$0.falling }),
+    func hang(_ url: URL, quietly: Bool = false, flying: Bool = false, copiedFile: Bool = false) -> UUID? {
+        guard !items.contains(where: { $0.url.path == url.path && !$0.falling }),
               let thumb = makeThumbnail(url) else { return nil }
         var item = Pegged(url: url, thumb: thumb)
         item.flying = flying
+        item.copiedFile = copiedFile
         item.modified = modificationDate(url)
         items.append(item)
         scroll = 0
@@ -167,9 +176,11 @@ final class Line: ObservableObject {
             entry.setString(text, forType: .string)
             entry.setData(Data(), forType: ClipboardWatcher.fromLineType)
         } else {
-            // A recording is copied as the file, which apps paste as the video.
-            if !item.isRecording, let png = pngData(item.url) { entry.setData(png, forType: .png) }
+            // A recording, or any other file, is copied as the file, which
+            // apps paste as what it is.
+            if item.isImage, let png = pngData(item.url) { entry.setData(png, forType: .png) }
             entry.setString(item.url.absoluteString, forType: .fileURL)
+            entry.setData(Data(), forType: ClipboardWatcher.fromLineType)
         }
         let pb = NSPasteboard.general
         pb.clearContents()
@@ -214,7 +225,7 @@ final class Line: ObservableObject {
     /// Files anywhere else, like the Desktop, stay where they are.
     func isInInbox(_ id: UUID) -> Bool {
         guard let item = items.first(where: { $0.id == id }) else { return false }
-        return item.url.standardizedFileURL.path.hasPrefix(Inbox.folder.standardizedFileURL.path + "/")
+        return isInInboxFolder(item.url)
     }
 
     /// The corner cross and "Take down" both end up here.
@@ -274,10 +285,10 @@ final class Line: ObservableObject {
 
     /// Long press: open the photo in the system Markup editor. Markup does
     /// not edit video, so a recording opens in the trimming editor instead,
-    /// and a note in the text editor.
+    /// and a note or any other file in the app that opens it.
     func markup(_ id: UUID) {
         guard let item = items.first(where: { $0.id == id }) else { return }
-        if item.isText {
+        if item.isText || (!item.isImage && !item.isRecording) {
             NSWorkspace.shared.open(item.url)
         } else if item.isRecording {
             Trim.shared.edit(item.url, size: item.thumb.size)
@@ -338,8 +349,9 @@ final class Line: ObservableObject {
     // MARK: Persistence
 
     private func save() {
-        let paths = items.filter { !$0.falling }.map(\.url.path)
-        UserDefaults.standard.set(paths, forKey: storeKey)
+        let live = items.filter { !$0.falling }
+        UserDefaults.standard.set(live.map(\.url.path), forKey: storeKey)
+        UserDefaults.standard.set(live.filter(\.copiedFile).map(\.url.path), forKey: copiedFilesKey)
     }
 
     /// Everything comes back as it was. This runs before the line knows its
@@ -347,11 +359,13 @@ final class Line: ObservableObject {
     /// `hang` would let photos fall off a wide screen's line at every launch.
     private func restore() {
         let paths = UserDefaults.standard.stringArray(forKey: storeKey) ?? []
+        let copiedFiles = Set(UserDefaults.standard.stringArray(forKey: copiedFilesKey) ?? [])
         for path in paths where FileManager.default.fileExists(atPath: path) {
             let url = URL(fileURLWithPath: path)
             guard !items.contains(where: { $0.url == url }), let thumb = makeThumbnail(url) else { continue }
             var item = Pegged(url: url, thumb: thumb)
             item.modified = modificationDate(url)
+            item.copiedFile = copiedFiles.contains(path)
             items.append(item)
         }
     }
@@ -377,9 +391,18 @@ func isRecording(_ url: URL) -> Bool {
     ["mov", "mp4"].contains(url.pathExtension.lowercased())
 }
 
-/// Copied text, as ClipboardWatcher saves it.
+/// Copied text, as ClipboardWatcher saves it in Tendedero's folder. A text
+/// file copied from anywhere else is a file like any other.
 func isText(_ url: URL) -> Bool {
-    url.pathExtension.lowercased() == "txt"
+    url.pathExtension.lowercased() == "txt" && isInInboxFolder(url)
+}
+
+func isImage(_ url: URL) -> Bool {
+    UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) ?? false
+}
+
+func isInInboxFolder(_ url: URL) -> Bool {
+    url.standardizedFileURL.path.hasPrefix(Inbox.folder.standardizedFileURL.path + "/")
 }
 
 func readText(_ url: URL) -> String? {
@@ -397,6 +420,9 @@ private func modificationDate(_ url: URL) -> Date? {
 func makeThumbnail(_ url: URL, maxPixels: Int = Int(320 * Layout.size.scale)) -> NSImage? {
     if isRecording(url) { return firstFrame(url, maxPixels: maxPixels) }
     if isText(url) { return note(url, maxPixels: maxPixels) }
+    // Only files copied in Finder are anything else. An image that does not
+    // decode yet is still being written, and hangs once it does.
+    if !isImage(url) { return firstPage(url, maxPixels: maxPixels) ?? fileCard(url, maxPixels: maxPixels) }
     guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
     let options: [CFString: Any] = [
         kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -456,6 +482,74 @@ private func note(_ url: URL, maxPixels: Int) -> NSImage? {
     // Whatever does not fit ends in an ellipsis on the last line that shows.
     string.draw(with: NSRect(x: padding, y: padding, width: width - padding * 2, height: height - padding * 2),
                 options: options)
+    NSGraphicsContext.restoreGraphicsState()
+
+    let image = NSImage(size: NSSize(width: rep.pixelsWide, height: rep.pixelsHigh))
+    image.addRepresentation(rep)
+    rep.size = image.size
+    return image
+}
+
+/// A PDF shows its first page, on white as it prints.
+private func firstPage(_ url: URL, maxPixels: Int) -> NSImage? {
+    guard url.pathExtension.lowercased() == "pdf", let doc = CGPDFDocument(url as CFURL),
+          doc.isUnlocked, let page = doc.page(at: 1) else { return nil }
+    var box = page.getBoxRect(.cropBox).size
+    if page.rotationAngle % 180 != 0 { box = CGSize(width: box.height, height: box.width) }
+    guard box.width > 0, box.height > 0 else { return nil }
+    let scale = min(1, CGFloat(maxPixels) / max(box.width, box.height))
+    let w = Int(box.width * scale), h = Int(box.height * scale)
+    guard w > 0, h > 0, let ctx = CGContext(
+        data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+    ctx.setFillColor(.white)
+    ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    ctx.concatenate(page.getDrawingTransform(.cropBox, rect: CGRect(x: 0, y: 0, width: w, height: h),
+                                             rotate: 0, preserveAspectRatio: true))
+    ctx.drawPDFPage(page)
+    guard let cg = ctx.makeImage() else { return nil }
+    return NSImage(cgImage: cg, size: NSSize(width: w, height: h))
+}
+
+/// Any other file hangs as a card with its icon, its name and what it is,
+/// the way Finder shows it.
+private func fileCard(_ url: URL, maxPixels: Int) -> NSImage? {
+    let values = try? url.resourceValues(forKeys: [.localizedTypeDescriptionKey, .fileSizeKey, .isDirectoryKey])
+    guard let values else { return nil }
+    var detail = values.localizedTypeDescription ?? ""
+    if values.isDirectory != true, let size = values.fileSize {
+        detail += (detail.isEmpty ? "" : " · ") + ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
+    }
+
+    let width: CGFloat = 160, height: CGFloat = 104, padding: CGFloat = 10, iconSize: CGFloat = 44
+    let scale = CGFloat(maxPixels) / width
+    guard let rep = NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: Int(width * scale), pixelsHigh: Int(height * scale),
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+    rep.size = NSSize(width: width, height: height)
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    NSColor(white: 0.985, alpha: 1).setFill()
+    NSRect(x: 0, y: 0, width: width, height: height).fill()
+
+    let icon = NSWorkspace.shared.icon(forFile: url.path)
+    icon.draw(in: NSRect(x: (width - iconSize) / 2, y: height - padding - iconSize, width: iconSize, height: iconSize))
+
+    let centred = NSMutableParagraphStyle()
+    centred.alignment = .center
+    centred.lineBreakMode = .byTruncatingMiddle
+    let textWidth = width - padding * 2
+    NSAttributedString(string: detail, attributes: [
+        .font: NSFont.systemFont(ofSize: 9),
+        .foregroundColor: NSColor(white: 0.45, alpha: 1),
+        .paragraphStyle: centred,
+    ]).draw(with: NSRect(x: padding, y: 8, width: textWidth, height: 12), options: [.usesLineFragmentOrigin])
+    NSAttributedString(string: url.lastPathComponent, attributes: [
+        .font: NSFont.systemFont(ofSize: 11, weight: .medium),
+        .foregroundColor: NSColor(white: 0.12, alpha: 1),
+        .paragraphStyle: centred,
+    ]).draw(with: NSRect(x: padding, y: 22, width: textWidth, height: 16), options: [.usesLineFragmentOrigin])
     NSGraphicsContext.restoreGraphicsState()
 
     let image = NSImage(size: NSSize(width: rep.pixelsWide, height: rep.pixelsHigh))

@@ -42,7 +42,9 @@
 "Over full screen apps" = "Sobre apps a pantalla completa";
 "Hang copied images" = "Colgar imágenes copiadas";
 "Images you copy hang on the line too" = "Las imágenes que copias también se cuelgan";
-"Tendedero, hanging copied images" = "Tendedero, colgando imágenes copiadas";
+"Hang copied text" = "Colgar texto copiado";
+"Text you copy hangs on the line as a note" = "El texto que copias se cuelga en la cuerda como una nota";
+"Tendedero, hanging what you copy" = "Tendedero, colgando lo que copias";
 
 /* GrabArea */
 "Copy" = "Copiar";

@@ -85,6 +85,17 @@ como privado, se deja tal cual.
 
 <br>
 
+## Y el texto copiado.
+
+Activa Colgar texto copiado y el texto que copies se cuelga como una nota.
+Haz clic para volver a copiarlo, arrástralo a una app para soltar el texto, o
+mantén pulsado para editarlo. El texto copiado junto con un archivo, el que
+copias desde la propia cuerda y lo que un gestor de contraseñas marca como
+privado se deja tal cual. Con ambos activos, lo copiado de una hoja de cálculo
+se cuelga como texto, no como imagen.
+
+<br>
+
 ## Privacidad de serie.
 
 Sin cuentas, sin conexión a internet, sin analíticas.
@@ -147,7 +158,7 @@ vuelve a pedir acceso al Escritorio cada vez que recompilas.
 | `PeggedView.swift` | Cada foto: marco de cristal, pinza, balanceo y brisa |
 | `GrabArea.swift` | Clic, pulsación larga, y arrastrar y soltar |
 | `ScreenshotWatcher.swift` | Se da cuenta de las capturas nuevas |
-| `ClipboardWatcher.swift` | Se da cuenta de las imágenes copiadas |
+| `ClipboardWatcher.swift` | Se da cuenta de las imágenes y el texto copiados |
 | `Inbox.swift` | Toma el control de los ajustes de captura y luego los devuelve |
 | `Markup.swift` | Abre el editor de Marcación del sistema y guarda el resultado |
 | `Trim.swift` | Recorta una grabación de pantalla y guarda el resultado |

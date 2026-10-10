@@ -74,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         restoreSettingsOnTermination()
         startWatcher()
         clipboardWatcher = ClipboardWatcher { [weak self] url in self?.hangCapture(url) }
-        if ClipboardWatcher.isEnabled { clipboardWatcher.start() }
+        if ClipboardWatcher.isWatching { clipboardWatcher.start() }
 
         registerShortcut()
 
@@ -229,10 +229,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if alert.runModal() == .alertFirstButtonReturn { setInbox(true) }
     }
 
-    /// Watching the clipboard is opt in, from the menu bar only.
-    private func setClipboard(_ on: Bool) {
-        ClipboardWatcher.isEnabled = on
-        if on { clipboardWatcher.start() } else { clipboardWatcher.stop() }
+    /// Watching the clipboard is opt in, from the menu bar only, for images
+    /// and for text separately.
+    private func setClipboard(images: Bool? = nil, text: Bool? = nil) {
+        if let images { ClipboardWatcher.isEnabled = images }
+        if let text { ClipboardWatcher.isTextEnabled = text }
+        if ClipboardWatcher.isWatching { clipboardWatcher.start() } else { clipboardWatcher.stop() }
         updateStatusIcon()
     }
 
@@ -386,8 +388,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard on != isRevealed else { return }
         isRevealed = on
         line.revealed = on
-        // It always comes down showing the newest.
-        if on { line.scroll = 0 }
+        // It always comes down showing the newest, and notes edited
+        // meanwhile show their new text.
+        if on {
+            line.scroll = 0
+            line.reloadEditedNotes()
+        }
         // Tucked away, the line leaves no window behind: an invisible strip
         // over the top of the screen would still sit above other apps for
         // anything that checks what is on top, like screen automation.
@@ -613,11 +619,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
     }
 
-    /// The shirt fills in while copied images are hung, so it shows at a
-    /// glance that the clipboard is being watched.
+    /// The shirt fills in while copied images or text are hung, so it shows
+    /// at a glance that the clipboard is being watched.
     private func updateStatusIcon() {
-        let on = ClipboardWatcher.isEnabled
-        let description = on ? L("Tendedero, hanging copied images") : "Tendedero"
+        let on = ClipboardWatcher.isWatching
+        let description = on ? L("Tendedero, hanging what you copy") : "Tendedero"
         let image = NSImage(systemSymbolName: on ? "tshirt.fill" : "tshirt", accessibilityDescription: description)
         image?.isTemplate = true
         statusItem.button?.image = image
@@ -650,11 +656,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(inbox)
 
         let clipboard = ClosureMenuItem(L("Hang copied images")) { [weak self] in
-            self?.setClipboard(!ClipboardWatcher.isEnabled)
+            self?.setClipboard(images: !ClipboardWatcher.isEnabled)
         }
         clipboard.state = ClipboardWatcher.isEnabled ? .on : .off
         clipboard.toolTip = L("Images you copy hang on the line too")
         menu.addItem(clipboard)
+
+        let clipboardText = ClosureMenuItem(L("Hang copied text")) { [weak self] in
+            self?.setClipboard(text: !ClipboardWatcher.isTextEnabled)
+        }
+        clipboardText.state = ClipboardWatcher.isTextEnabled ? .on : .off
+        clipboardText.toolTip = L("Text you copy hangs on the line as a note")
+        menu.addItem(clipboardText)
 
         let bringDown = NSMenuItem(title: L("Bring the line down"), action: nil, keyEquivalent: "")
         let options = NSMenu()

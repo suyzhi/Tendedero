@@ -83,6 +83,16 @@ left alone.
 
 <br>
 
+## Copied text too.
+
+Turn on Hang copied text and whatever text you copy hangs as a note.
+Click it to copy the text again, drag it into an app to drop the text there,
+or press and hold to edit it. Text copied along with a file, text copied from
+the line itself, and anything a password manager marks as private is left
+alone. With both on, text from a spreadsheet hangs as text, not as a picture.
+
+<br>
+
 ## Private by design.
 
 No account. No network. No analytics.
@@ -142,7 +152,7 @@ so macOS asks again for access to the Desktop after each rebuild.
 | `PeggedView.swift` | One photo: glass frame, clip, swing and breeze |
 | `GrabArea.swift` | Click, long press, drag and drop |
 | `ScreenshotWatcher.swift` | Notices new screenshots |
-| `ClipboardWatcher.swift` | Notices images copied to the clipboard |
+| `ClipboardWatcher.swift` | Notices images and text copied to the clipboard |
 | `Inbox.swift` | Takes over screenshot settings and puts them back |
 | `Markup.swift` | Opens the system Markup editor and saves the result |
 | `Trim.swift` | Trims a screen recording and saves the result |

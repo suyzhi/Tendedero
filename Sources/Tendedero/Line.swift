@@ -13,10 +13,14 @@ struct Pegged: Identifiable, Equatable {
     /// Every photo hangs a little crooked, like on a real line.
     let tilt = Double.random(in: -2.5...2.5)
     var falling = false
+    /// When a note's file was last changed, to notice it being edited.
+    var modified: Date?
     /// Still flying in from where it was captured; the card waits hidden.
     var flying = false
     /// A screen recording rather than a screenshot.
     var isRecording: Bool { Tendedero.isRecording(url) }
+    /// Copied text, hung as a note.
+    var isText: Bool { Tendedero.isText(url) }
 
     static func == (a: Pegged, b: Pegged) -> Bool {
         a.id == b.id && a.falling == b.falling && a.flying == b.flying && a.thumb === b.thumb
@@ -81,6 +85,7 @@ final class Line: ObservableObject {
               let thumb = makeThumbnail(url) else { return nil }
         var item = Pegged(url: url, thumb: thumb)
         item.flying = flying
+        item.modified = modificationDate(url)
         items.append(item)
         scroll = 0
         // A full line lets the oldest photo fall off the far end. Only one: a
@@ -156,9 +161,16 @@ final class Line: ObservableObject {
     func copy(_ id: UUID) {
         guard let item = items.first(where: { $0.id == id }) else { return }
         let entry = NSPasteboardItem()
-        // A recording is copied as the file, which apps paste as the video.
-        if !item.isRecording, let png = pngData(item.url) { entry.setData(png, forType: .png) }
-        entry.setString(item.url.absoluteString, forType: .fileURL)
+        if item.isText {
+            // A note is copied as its text, so it pastes anywhere.
+            guard let text = readText(item.url) else { return NSSound.beep() }
+            entry.setString(text, forType: .string)
+            entry.setData(Data(), forType: ClipboardWatcher.fromLineType)
+        } else {
+            // A recording is copied as the file, which apps paste as the video.
+            if !item.isRecording, let png = pngData(item.url) { entry.setData(png, forType: .png) }
+            entry.setString(item.url.absoluteString, forType: .fileURL)
+        }
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.writeObjects([entry])
@@ -261,10 +273,13 @@ final class Line: ObservableObject {
     }
 
     /// Long press: open the photo in the system Markup editor. Markup does
-    /// not edit video, so a recording opens in the trimming editor instead.
+    /// not edit video, so a recording opens in the trimming editor instead,
+    /// and a note in the text editor.
     func markup(_ id: UUID) {
         guard let item = items.first(where: { $0.id == id }) else { return }
-        if item.isRecording {
+        if item.isText {
+            NSWorkspace.shared.open(item.url)
+        } else if item.isRecording {
             Trim.shared.edit(item.url, size: item.thumb.size)
         } else {
             Markup.shared.edit(item.url)
@@ -289,6 +304,17 @@ final class Line: ObservableObject {
     func reloadThumbnails() {
         for i in items.indices where !items[i].falling {
             if let thumb = makeThumbnail(items[i].url) { items[i].thumb = thumb }
+        }
+    }
+
+    /// A note edited in another app shows the new text when the line next
+    /// comes down. Nothing watches the file, so it is checked then.
+    func reloadEditedNotes() {
+        for i in items.indices where !items[i].falling && items[i].isText {
+            let modified = modificationDate(items[i].url)
+            guard modified != items[i].modified, let thumb = makeThumbnail(items[i].url) else { continue }
+            items[i].thumb = thumb
+            items[i].modified = modified
         }
     }
 
@@ -324,7 +350,9 @@ final class Line: ObservableObject {
         for path in paths where FileManager.default.fileExists(atPath: path) {
             let url = URL(fileURLWithPath: path)
             guard !items.contains(where: { $0.url == url }), let thumb = makeThumbnail(url) else { continue }
-            items.append(Pegged(url: url, thumb: thumb))
+            var item = Pegged(url: url, thumb: thumb)
+            item.modified = modificationDate(url)
+            items.append(item)
         }
     }
 
@@ -349,10 +377,26 @@ func isRecording(_ url: URL) -> Bool {
     ["mov", "mp4"].contains(url.pathExtension.lowercased())
 }
 
+/// Copied text, as ClipboardWatcher saves it.
+func isText(_ url: URL) -> Bool {
+    url.pathExtension.lowercased() == "txt"
+}
+
+func readText(_ url: URL) -> String? {
+    if let text = try? String(contentsOf: url, encoding: .utf8) { return text }
+    var encoding = String.Encoding.utf8
+    return try? String(contentsOf: url, usedEncoding: &encoding)
+}
+
+private func modificationDate(_ url: URL) -> Date? {
+    try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+}
+
 /// The default size covers a card at twice its size in points, as on a
 /// Retina screen, and no more: every photo on the line keeps one in memory.
 func makeThumbnail(_ url: URL, maxPixels: Int = Int(320 * Layout.size.scale)) -> NSImage? {
     if isRecording(url) { return firstFrame(url, maxPixels: maxPixels) }
+    if isText(url) { return note(url, maxPixels: maxPixels) }
     guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
     let options: [CFString: Any] = [
         kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -370,4 +414,52 @@ private func firstFrame(_ url: URL, maxPixels: Int) -> NSImage? {
     generator.maximumSize = CGSize(width: maxPixels, height: maxPixels)
     guard let cg = try? generator.copyCGImage(at: .zero, actualTime: nil) else { return nil }
     return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+}
+
+/// Text hangs as a note: a sheet of paper with the start of the text on it.
+/// It is drawn once into an image, so it hangs, flies, falls and drags like
+/// any photo. The sheet is as tall as the text needs, up to the shape of a
+/// screenshot, and the rest is cut off.
+private func note(_ url: URL, maxPixels: Int) -> NSImage? {
+    guard let full = readText(url) else { return nil }
+    // Only the start can show, so only the start is laid out.
+    let text = String(full.prefix(800))
+        .replacingOccurrences(of: "\r\n", with: "\n")
+        .replacingOccurrences(of: "\t", with: "    ")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+
+    let width: CGFloat = 160, padding: CGFloat = 10
+    let minHeight: CGFloat = 44, maxHeight = (width * Layout.photoMaxHeight / (Layout.cardWidth - 14)).rounded()
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.lineBreakMode = .byWordWrapping
+    paragraph.lineSpacing = 1.5
+    let string = NSAttributedString(string: text, attributes: [
+        .font: NSFont.systemFont(ofSize: 11),
+        .foregroundColor: NSColor(white: 0.12, alpha: 1),
+        .paragraphStyle: paragraph,
+    ])
+    let options: NSString.DrawingOptions = [.usesLineFragmentOrigin, .truncatesLastVisibleLine]
+    let measured = string.boundingRect(with: CGSize(width: width - padding * 2, height: .greatestFiniteMagnitude),
+                                       options: options).height
+    let height = min(maxHeight, max(minHeight, ceil(measured) + padding * 2))
+
+    let scale = CGFloat(maxPixels) / width
+    guard let rep = NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: Int(width * scale), pixelsHigh: Int(height * scale),
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+    rep.size = NSSize(width: width, height: height)
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    NSColor(white: 0.985, alpha: 1).setFill()
+    NSRect(x: 0, y: 0, width: width, height: height).fill()
+    // Whatever does not fit ends in an ellipsis on the last line that shows.
+    string.draw(with: NSRect(x: padding, y: padding, width: width - padding * 2, height: height - padding * 2),
+                options: options)
+    NSGraphicsContext.restoreGraphicsState()
+
+    let image = NSImage(size: NSSize(width: rep.pixelsWide, height: rep.pixelsHigh))
+    image.addRepresentation(rep)
+    rep.size = image.size
+    return image
 }

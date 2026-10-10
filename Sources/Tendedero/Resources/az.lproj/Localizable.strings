@@ -44,7 +44,9 @@
 "Over full screen apps" = "Tam ekran proqramların üzərində";
 "Hang copied images" = "Kopyalanmış şəkilləri as";
 "Images you copy hang on the line too" = "Kopyaladığınız şəkillər də ipdən asılır";
-"Tendedero, hanging copied images" = "Tendedero, kopyalanmış şəkilləri asır";
+"Hang copied text" = "Kopyalanmış mətni as";
+"Text you copy hangs on the line as a note" = "Kopyaladığınız mətn ipdən qeyd kimi asılır";
+"Tendedero, hanging what you copy" = "Tendedero, kopyaladıqlarınızı asır";
 
 /* GrabArea */
 "Copy" = "Kopyala";

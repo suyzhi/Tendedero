@@ -42,7 +42,11 @@
 "Over full screen apps" = "Sobre apps a pantalla completa";
 "Hang copied images" = "Pendurar imaxes copiadas";
 "Images you copy hang on the line too" = "As imaxes que copias tamén se penduran";
-"Tendedero, hanging copied images" = "Tendedero, pendurando imaxes copiadas";
+"Hang copied text" = "Pendurar texto copiado";
+"Text you copy hangs on the line as a note" = "O texto que copias pendúrase na corda como unha nota";
+"Hang copied files" = "Pendurar ficheiros copiados";
+"Files you copy in Finder hang on the line, and stay where they are" = "Os ficheiros que copias no Finder pendúranse na corda e quedan onde están";
+"Tendedero, hanging what you copy" = "Tendedero, pendurando o que copias";
 
 /* GrabArea */
 "Copy" = "Copiar";

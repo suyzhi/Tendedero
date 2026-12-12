@@ -44,7 +44,11 @@
 "Over full screen apps" = "फ़ुल स्क्रीन ऐप्स के ऊपर";
 "Hang copied images" = "कॉपी की गई तस्वीरें टाँगें";
 "Images you copy hang on the line too" = "आप जो तस्वीरें कॉपी करते हैं, वे भी रस्सी पर टँगती हैं";
-"Tendedero, hanging copied images" = "Tendedero, कॉपी की गई तस्वीरें टाँग रहा है";
+"Hang copied text" = "कॉपी किया गया टेक्स्ट टाँगें";
+"Text you copy hangs on the line as a note" = "आप जो टेक्स्ट कॉपी करते हैं, वह नोट की तरह रस्सी पर टँगता है";
+"Hang copied files" = "कॉपी की गई फ़ाइलें टाँगें";
+"Files you copy in Finder hang on the line, and stay where they are" = "Finder में कॉपी की गई फ़ाइलें रस्सी पर टँगती हैं और अपनी जगह ही रहती हैं";
+"Tendedero, hanging what you copy" = "Tendedero, जो आप कॉपी करते हैं उसे टाँग रहा है";
 
 /* GrabArea */
 "Copy" = "कॉपी करें";

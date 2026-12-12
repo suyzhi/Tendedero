@@ -42,7 +42,11 @@
 "Over full screen apps" = "Au-dessus des apps en plein écran";
 "Hang copied images" = "Accrocher les images copiées";
 "Images you copy hang on the line too" = "Les images copiées s’accrochent aussi à la corde";
-"Tendedero, hanging copied images" = "Tendedero, accroche les images copiées";
+"Hang copied text" = "Accrocher le texte copié";
+"Text you copy hangs on the line as a note" = "Le texte copié s’accroche à la corde comme une note";
+"Hang copied files" = "Accrocher les fichiers copiés";
+"Files you copy in Finder hang on the line, and stay where they are" = "Les fichiers copiés dans le Finder s’accrochent à la corde et restent où ils sont";
+"Tendedero, hanging what you copy" = "Tendedero, accroche ce que vous copiez";
 
 /* GrabArea */
 "Copy" = "Copier";
